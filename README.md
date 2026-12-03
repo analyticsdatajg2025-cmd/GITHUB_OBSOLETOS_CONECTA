@@ -8,6 +8,9 @@ Creación de catálogo de imágenes para cada tienda y marca (LC y EFE)
   (`https://www.lacuracao.pe/media/feed/google_curacao.txt`, foto vigente, se actualiza a diario; si la web corta
   la descarga a GitHub se pide por la nube de MKT SISTEMA) y, si el SKU no está, `listado_productos`. Si la imagen
   de alguna de las dos ya está en la caché de la laptop (y no es la genérica «Estamos preparando la imagen»), se usa esa.
+- **Orden del catálogo de cada tienda**: primero el Top 10 vigente y luego el resto, como siempre; los productos
+  sin foto (sin link, sin imagen o con la genérica) o sin precio (vacío, 0 o un texto como «Solicitar precio a
+  categoria», que se sigue mostrando tal cual) van al final, también los del Top 10, en el mismo orden entre ellos.
 - **Descarga de las fotos**: lacuracao.pe bloquea las descargas desde GitHub, así que las fotos nuevas se bajan con
   `herramientas/actualizar_imagenes.bat` desde la laptop (ver `herramientas/LEEME.md`).
 
