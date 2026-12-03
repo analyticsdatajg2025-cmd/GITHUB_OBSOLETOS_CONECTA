@@ -180,6 +180,13 @@ def formatear_precio(valor):
     if num == int(num): return str(int(num))
     return f"{num:.2f}"
 
+def tiene_precio(valor):
+    # Sin precio: vacío, 0 o un texto como "Solicitar precio a categoria" (se sigue mostrando tal cual)
+    try:
+        return float(formatear_precio(valor)) > 0
+    except ValueError:
+        return False
+
 def crear_flyer(productos, tienda_nombre, flyer_count):
     es_efe = "EFE" in tienda_nombre.upper()
     color_fondo = EFE_AZUL_OSCURO if es_efe else LC_AMARILLO_OSCURO
@@ -333,6 +340,8 @@ def procesar_tienda(nombre_tienda, grupo):
     print(f"Generando PDF: {nombre_tienda}")
     paginas = []
     grupo_priorizado = grupo.sort_values(by='es_top10', ascending=False)
+    # Los que no tienen foto o precio (Top 10 incluido) van al final; el resto conserva su orden de siempre
+    grupo_priorizado = grupo_priorizado.sort_values(by='al_final', kind='stable')
     
     indices = grupo_priorizado.index.tolist()
     for i in range(0, len(indices), 6):
@@ -418,6 +427,17 @@ df_source['es_top10'] = df_source['%Cod Articulo'].isin(lista_skus_top)
 ws_detalle = ss.worksheet("Detalle de Inventario")
 ws_detalle.clear()
 ws_detalle.update(values=[df_source.columns.values.tolist()] + df_source.values.tolist(), range_name='A1')
+
+# Productos sin foto (sin link, sin imagen en la caché o con la imagen genérica) o sin precio:
+# van al final del catálogo de su tienda. Se calcula después de escribir la hoja para no agregarle columnas.
+foto_url = {u: cache_laptop.tiene_foto(u, cache_imagenes.get(u)) for u in df_source['image_link'].unique()}
+sin_foto = ~df_source['image_link'].map(foto_url).fillna(False).astype(bool)
+sin_precio = ~df_source['Actualizacion Precios'].apply(tiene_precio)
+df_source['al_final'] = sin_foto | sin_precio
+print(f"Al final del catálogo: {int(df_source['al_final'].sum())} de {len(df_source)} productos "
+      f"(sin foto {int(sin_foto.sum())}, sin precio {int(sin_precio.sum())}).")
+R.dato(productos_sin_foto=int(sin_foto.sum()), productos_sin_precio=int(sin_precio.sum()),
+       productos_al_final=int(df_source['al_final'].sum()))
 
 # Generar PDFs
 grupos = df_source.groupby('Tienda Retail')
