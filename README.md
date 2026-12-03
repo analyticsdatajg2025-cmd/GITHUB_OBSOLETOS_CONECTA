@@ -1,6 +1,16 @@
 # GITHUB_OBSOLETOS_CONECTA
 Creación de catálogo de imágenes para cada tienda y marca (LC y EFE)
 
+## Datos
+- **Google Sheet** `10_VQTvW…`: `Sheetgo_Detalle de Inventario` y `Sheetgo_Top10 Obsoletos` (se cargan desde
+  MKT SISTEMA, módulo «Lento y Obsoletos», pestaña Obsoletos) y `listado_productos`.
+- **Imagen de cada SKU** (`imagenes_feed.py`, igual en el repo de LENTO MOVIMIENTO): primero el feed de la web
+  (`https://www.lacuracao.pe/media/feed/google_curacao.txt`, foto vigente, se actualiza a diario; si la web corta
+  la descarga a GitHub se pide por la nube de MKT SISTEMA) y, si el SKU no está, `listado_productos`. Si la imagen
+  de alguna de las dos ya está en la caché de la laptop (y no es la genérica «Estamos preparando la imagen»), se usa esa.
+- **Descarga de las fotos**: lacuracao.pe bloquea las descargas desde GitHub, así que las fotos nuevas se bajan con
+  `herramientas/actualizar_imagenes.bat` desde la laptop (ver `herramientas/LEEME.md`).
+
 ## Resumen para MKT SISTEMA
 - El script anota la ejecución en `resumen.json` (`resumen.py`): tiendas OK/error, productos por tienda,
   link del PDF, imágenes faltantes y si la data está al día (Top 10 con vigencia hasta hoy o después).

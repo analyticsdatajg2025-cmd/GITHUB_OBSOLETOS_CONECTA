@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from oauth2client.service_account import ServiceAccountCredentials
 from concurrent.futures import ThreadPoolExecutor
 import resumen as R  # resumen de la ejecución para el monitor de MKT SISTEMA
+import imagenes_feed as IF  # imagen de cada SKU: feed de la web y, si no está, listado_productos
 
 R.iniciar("obsoletos")
 
@@ -385,18 +386,30 @@ except Exception as e:
     R.dato(top10_vigentes=0, data_actualizada=False, top10_error=str(e)[:200])
 
 df_source['%Cod Articulo'] = df_source['%Cod Articulo'].astype(str).str.replace('-EX', '', case=False).str.strip()
-# Cruce SKU -> imagen, sin importar mayúsculas, espacios ni el sufijo -EX
+# Cruce SKU -> imagen, sin importar mayúsculas, espacios ni el sufijo -EX.
+# Primero el feed de la web (foto vigente, se actualiza a diario) y después listado_productos (imagenes_feed.py).
 df_lookup['sku_norm'] = normalizar_sku(df_lookup['sku'])
 df_lookup['base_image_path'] = df_lookup['base_image_path'].astype(str).str.strip()
 df_lookup = df_lookup[~df_lookup['base_image_path'].str.lower().isin(['', 'nan', 'none'])]
 lookup_dict = df_lookup.drop_duplicates('sku_norm').set_index('sku_norm')['base_image_path'].to_dict()
-df_source['image_link'] = normalizar_sku(df_source['%Cod Articulo']).map(lookup_dict).fillna('')
+feed, origen_feed, error_feed = IF.bajar_feed()
+if feed:
+    print(f"Feed de la web: {len(feed)} productos con imagen (bajado desde la {origen_feed}).")
+else:
+    print(f"Aviso: no se pudo bajar el feed de la web ({error_feed}). Se usa solo listado_productos.")
+cache_laptop = IF.CacheLaptop(CARPETA_CACHE)
+eleccion = [IF.elegir(k, feed, lookup_dict, cache_laptop) for k in normalizar_sku(df_source['%Cod Articulo'])]
+df_source['image_link'] = [u for u, _ in eleccion]
+fuentes = Counter(f for _, f in eleccion)
 con_link = (df_source['image_link'] != '').sum()
-print(f"listado_productos: {len(lookup_dict)} SKU con imagen. Productos del inventario con imagen asignada: {con_link}/{len(df_source)}")
-R.dato(productos_total=len(df_source), productos_sin_imagen=int(len(df_source) - con_link))
+print(f"listado_productos: {len(lookup_dict)} SKU con imagen. Productos del inventario con imagen asignada: {con_link}/{len(df_source)} "
+      f"(feed {fuentes['feed']}, listado_productos {fuentes['listado']})")
+R.dato(productos_total=len(df_source), productos_sin_imagen=int(len(df_source) - con_link),
+       feed_ok=bool(feed), feed_productos=len(feed), productos_imagen_feed=fuentes['feed'],
+       productos_imagen_listado=fuentes['listado'])
 if con_link < len(df_source):
     sin = df_source.loc[df_source['image_link'] == '', '%Cod Articulo'].unique()[:5].tolist()
-    print(f"  Ejemplos de SKU sin imagen en listado_productos: {sin}")
+    print(f"  Ejemplos de SKU sin imagen en el feed ni en listado_productos: {sin}")
 precargar_imagenes(df_source['image_link'].tolist())
 
 df_source['es_top10'] = df_source['%Cod Articulo'].isin(lista_skus_top)
