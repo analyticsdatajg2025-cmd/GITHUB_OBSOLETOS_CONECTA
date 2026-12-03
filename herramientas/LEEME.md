@@ -19,6 +19,10 @@ imágenes desde tu laptop y las deja en GitHub para que el workflow las use.
 2. **Descargar la herramienta**: en el repo, botón verde **Code → Download ZIP**,
    descomprime y copia la carpeta `herramientas` a donde quieras (por ejemplo, Escritorio).
 
+> El link de cada foto sale del feed diario de la web (y, si el SKU no está, de `listado_productos`), pero
+> la **descarga** de la foto sigue bloqueada desde GitHub: por eso esta herramienta sigue haciendo falta
+> cada vez que entran productos nuevos.
+
 ## Uso (cada vez que cambie el inventario de obsoletos o de lento movimiento)
 
 1. Doble clic en **`actualizar_imagenes.bat`**.
